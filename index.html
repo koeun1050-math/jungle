@@ -1,0 +1,211 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>부등식 게임 완성판</title>
+
+<!-- MathJax 안정 설정 -->
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+body {
+    font-family: sans-serif;
+    text-align:center;
+    background:#eef2f7;
+}
+
+.level1{background:#4CAF50;color:white;}
+.level2{background:#f44336;color:white;}
+.level3{background:#FFC107;}
+.level4{background:#2196F3;color:white;}
+.level5{background:#000;color:white;}
+
+button,select,input{
+    font-size:18px;
+    padding:10px;
+    margin:5px;
+    border-radius:10px;
+    border:none;
+}
+
+#problem{
+    font-size:32px;
+    margin:30px;
+    min-height:60px;
+}
+
+#timer{
+    font-size:40px;
+    font-weight:bold;
+}
+
+.warning{color:red;}
+</style>
+</head>
+
+<body>
+
+<h1>🎯 부등식 게임</h1>
+
+<select id="level">
+<option value="1">1단계</option>
+<option value="2">2단계</option>
+<option value="3">3단계</option>
+<option value="4">4단계</option>
+<option value="5">5단계</option>
+</select>
+
+<input type="number" id="timeInput" value="20" min="5">초
+
+<br>
+
+<button onclick="startGame()">문제 뽑기</button>
+<button onclick="resetGame()">초기화</button>
+
+<div id="timer">⏱ 0</div>
+<div id="problem">문제를 뽑으세요</div>
+<div id="count"></div>
+
+<script>
+
+// ===================== 문제 데이터 =====================
+let originalProblems = {
+
+1: [
+"x-2<3","-5x>15","x+3\\ge7","\\frac{x}{2}<1","-5x>20",
+"x-2\\ge0","\\frac{x}{3}\\le2","x-2<5","x-1>3","x-1>-4",
+"-x\\ge0","x+2<4","x-3>-7","-3x\\ge-12","x+2>5",
+"x+3>8","x-5>3","4x\\ge-12","x-1<1","x-2>-3",
+"4x\\ge28","-7x\\le49","-2x\\ge6","2x\\le8","-\\frac{1}{3}x<1",
+"x+2\\ge4","x-1>-4","x+5>3","2x\\le-6","-2x<-6"
+],
+
+2: [
+"2x-5\\ge1","2x+3<9","3x-5\\le4","-x+3>7","4x+3>15",
+"-x+5<3","4x+3>-1","6x+3<3","3x-2>4","2x-5>3",
+"-2x+3\\ge5","-2x+5>9","-x+3>6","2x+1\\ge5","5-4x\\ge1",
+"5x+2>7","3-x\\ge2","\\frac{1}{2}x+2>1","-5x+3\\le13","4x+1<5",
+"\\frac{1}{2}x-3\\ge1","-3x-1>-4","-2x-3\\le1","3x+4\\ge10","3x-2>-5",
+"-3x-3\\le6","2x+4<10","3x-3\\le6","2x-3\\le9","3x-4<2"
+],
+
+3: [
+"3x+1<1-3x","x+4\\ge3x+2","9x\\ge4x+25","2x-3>5x+6","1-2x\\ge2x+5",
+"2x+3<x+6","2x+1>x+5","3x-4\\ge1+2x","3x+2\\le2x-3","3x-6<6x+9",
+"-x+5<2x-4","3x+2\\le -x+10","-3x+5\\le2x","3x+5\\le25-2x",
+"4x-5<-2x+1","2x+6\\le6x-2","x-8>3x","5x-3\\ge5-3x",
+"6x-3\\ge8x+5","5x+7\\le2x-2","x-2>-x","3x-2\\le x+4",
+"9x-3>13+5x","3x+2\\le4x-1","3x+2<10-x","4x\\ge2x+4",
+"-x+4>2x-2","2x-3\\le x+4","4x+5<x+5","x-2\\le2x+4"
+],
+
+4: [
+"3(x-1)\\ge2x+1","-2(x+7)\\le3(2x-1)-3","3x-2(5-x)\\ge-5",
+"3(x-2)-2(3-x)<x","5x+1\\le2(x-7)","-(x+3)\\ge2x",
+"4x+3>3(2x+1)","x-(2x-3)>1+x","7-(2-x)\\ge2x",
+"5x\\ge2(x-3)-3","3(x+2)>-2x+11","2(x-4)<6-5x",
+"5(x-1)\\ge2(x+2)","-(x+1)\\ge2(x-2)","3(x+1)>2x",
+"6x-(3x+1)>2","10-4(x-2)\\le2(x-6)","4(x-3)<x",
+"5(x-2)>7x-2","3(x-1)\\le5x+1","2x-1<-3(x-3)",
+"2(x+1)-3x>7","2(x-1)\\le3x+4","-(x-6)>3(x-2)",
+"14-x>5(x-2)","x-4\\le3(x-2)","(x-4)-3(x-5)<9",
+"2x+1\\le-3(x-2)","3+5x\\ge4(3+2x)","3(x+2)>-(x+2)"
+],
+
+5: [
+"0.3x+2\\le0.1x+1.4","0.3x-0.5\\ge1.1-0.5x","0.7x-0.2\\ge0.9x+1",
+"\\frac{x+1}{3}-\\frac{2x-3}{5}<1","0.2(-x+5)>\\frac{3-2x}{5}",
+"\\frac{x-3}{4}-\\frac{2x-6}{5}>0","0.6x-1>0.3x+0.2",
+"\\frac{2x-3}{4}-\\frac{x-1}{3}\\le\\frac{1}{4}",
+"0.5x+0.8<x-1.7","\\frac{x}{3}+\\frac{1}{6}\\le\\frac{3}{4}",
+"\\frac{x}{2}+\\frac{3}{4}\\le\\frac{x}{3}+\\frac{5}{12}",
+"2-\\frac{3x-2}{2}<\\frac{2-x}{3}",
+"\\frac{x+5}{2}<0.2x+1.3","\\frac{1}{3}(x+1)<\\frac{1}{2}x+\\frac{1}{3}",
+"\\frac{x-5}{4}\\ge\\frac{2x+1}{6}-1","\\frac{2}{3}x-1<x-2",
+"-\\frac{x-5}{4}<\\frac{5}{6}(x-2)",
+"0.2x+0.3\\ge0.7x+1.3","0.3x+1<-0.5x-1.4",
+"\\frac{1}{5}(x+4)\\le3.6-0.5x",
+"-\\frac{x}{4}-\\frac{2}{3}>\\frac{5-x}{6}",
+"\\frac{x+3}{5}\\le\\frac{2x-1}{3}",
+"\\frac{1}{3}x-\\frac{1}{2}\\le x+\\frac{5}{6}",
+"x-0.8\\le2-0.4x","0.5(x+1)>0.3(x-3)+2",
+"0.9x-2>0.5x-1.2","2.5x+1>\\frac{1}{2}(4x+6)",
+"\\frac{x}{2}+2\\ge\\frac{6x+3}{5}",
+"0.5x+3<4(0.2x-0.3)","\\frac{2}{3}x+2\\ge\\frac{x-2}{4}"
+]
+
+};
+
+let problems = JSON.parse(JSON.stringify(originalProblems));
+
+let timer;
+let timeLeft;
+
+// ===================== 게임 시작 =====================
+function startGame(){
+
+clearInterval(timer);
+
+let level=document.getElementById("level").value;
+let list=problems[level];
+
+if(list.length===0){
+document.getElementById("problem").textContent="🚫 더 이상 문제가 없습니다!";
+return;
+}
+
+let index=Math.floor(Math.random()*list.length);
+let selected=list.splice(index,1)[0];
+
+let p=document.getElementById("problem");
+p.className="level"+level;
+p.textContent="\\("+selected+"\\)";
+
+// MathJax 안정 렌더링
+MathJax.typesetClear();
+MathJax.typesetPromise();
+
+document.getElementById("count").innerText="남은 문제: "+list.length;
+
+// 타이머
+timeLeft=document.getElementById("timeInput").value;
+document.getElementById("timer").innerText="⏱ "+timeLeft;
+
+timer=setInterval(()=>{
+timeLeft--;
+document.getElementById("timer").innerText="⏱ "+timeLeft;
+
+if(timeLeft<=5){
+document.getElementById("timer").classList.add("warning");
+}
+
+if(timeLeft<=0){
+clearInterval(timer);
+document.getElementById("problem").textContent="⏰ 시간 초과!";
+}
+},1000);
+}
+
+// ===================== 초기화 =====================
+function resetGame(){
+clearInterval(timer);
+problems=JSON.parse(JSON.stringify(originalProblems));
+
+document.getElementById("problem").textContent="초기화!";
+document.getElementById("timer").innerText="⏱ 0";
+document.getElementById("timer").classList.remove("warning");
+document.getElementById("count").innerText="";
+}
+
+</script>
+
+</body>
+</html>
+```
